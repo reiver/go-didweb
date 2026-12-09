@@ -146,13 +146,6 @@ func TestNormalize(t *testing.T) {
 			DID: "did:web:example.com%3a8080",
 			Expected: "did:web:example.com%3A8080",
 		},
-		{
-			DID: "did:web:b%c3%bccher.example",
-			Expected: "did:web:b%C3%BCcher.example",
-		},
-
-
-
 		// A DID-Web path is case-sensitive, and is left alone.
 		{
 			DID: "did:web:example.com:users:joeblow",
@@ -177,6 +170,78 @@ func TestNormalize(t *testing.T) {
 		{
 			DID: "did:web:example.com:a%2fB",
 			Expected: "did:web:example.com:a%2FB",
+		},
+
+
+
+		// An internationalized domain-name is turned into punycode.
+		{
+			DID: "did:web:xn--bcher-kva.example",
+			Expected: "did:web:xn--bcher-kva.example",
+		},
+		{
+			DID: "did:web:XN--BCHER-KVA.EXAMPLE",
+			Expected: "did:web:xn--bcher-kva.example",
+		},
+		{
+			DID: "did:web:bücher.example",
+			Expected: "did:web:xn--bcher-kva.example",
+		},
+		{
+			DID: "did:web:BÜCHER.example",
+			Expected: "did:web:xn--bcher-kva.example",
+		},
+		{
+			DID: "DID:web:BÜCHER.example",
+			Expected: "did:web:xn--bcher-kva.example",
+		},
+		{
+			DID: "did:web:例え.テスト",
+			Expected: "did:web:xn--r8jz45g.xn--zckzah",
+		},
+
+
+
+		// A percent-encoded domain-name is percent-decoded first, and then turned into punycode.
+		{
+			DID: "did:web:b%c3%bccher.example",
+			Expected: "did:web:xn--bcher-kva.example",
+		},
+		{
+			DID: "did:web:b%C3%BCcher.example",
+			Expected: "did:web:xn--bcher-kva.example",
+		},
+		{
+			DID: "did:web:B%C3%9CCHER.example",
+			Expected: "did:web:xn--bcher-kva.example",
+		},
+		{
+			DID: "did:web:B%C3%9CCHER.example%3a8080",
+			Expected: "did:web:xn--bcher-kva.example%3A8080",
+		},
+
+
+
+		// Punycode is non-transitional: "straße" does NOT become "strasse".
+		{
+			DID: "did:web:straße.example",
+			Expected: "did:web:xn--strae-oqa.example",
+		},
+
+
+
+		// A domain-name that cannot be turned into punycode.
+		{
+			DID: "did:web:-bad.ünicode",
+			Expected: "",
+		},
+
+
+
+		// A DID-Web path is left alone, so a non-ASCII one cannot be made canonical.
+		{
+			DID: "did:web:example.com:ünicode",
+			Expected: "",
 		},
 
 
@@ -231,6 +296,12 @@ func TestNormalize_idempotent(t *testing.T) {
 		},
 		{
 			DID: "did:web:b%c3%bccher.example",
+		},
+		{
+			DID: "did:web:BÜCHER.example",
+		},
+		{
+			DID: "did:web:straße.example",
 		},
 	}
 
